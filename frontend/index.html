@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#003b70">
+  <meta name="description" content="PumaRush UNAH: combina fichas, supera niveles y celebra en Ciudad Universitaria.">
+  <title>PumaRush UNAH</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <script defer src="/js/icons.js"></script>
+  <script defer src="/js/api.js"></script>
+  <script defer src="/js/audio.js"></script>
+  <script defer src="/js/game-ui.js"></script>
+  <script defer src="/js/settings.js"></script>
+  <script defer src="/js/app.js"></script>
+</head>
+<body>
+  <div class="campus-backdrop" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#menu" aria-label="PumaRush UNAH inicio" data-nav="menu">
+      <span class="brand-mark" aria-hidden="true">U<span>✦</span></span>
+      <span><strong>PUMA <em>RUSH</em></strong><small>EL RETO DE CIUDAD UNIVERSITARIA</small></span>
+    </a>
+    <div class="top-actions">
+      <button class="icon-button install-button" id="install-button" hidden aria-label="Instalar PumaRush UNAH" title="Instalar"><i data-lucide="download"></i></button>
+      <button class="icon-button" id="quick-settings" aria-label="Configuración" title="Configuración" data-nav="settings"><i data-lucide="settings"></i></button>
+    </div>
+  </header>
+
+  <main id="app-main">
+    <section class="screen active menu-screen" id="screen-menu" aria-labelledby="menu-title">
+      <div class="menu-scene">
+        <div class="menu-deco deco-star" aria-hidden="true">✦</div>
+        <div class="menu-deco deco-paw" aria-hidden="true">🐾</div>
+        <figure class="menu-mascot"><img src="/assets/images/mascot/puma_idle.png" alt="Puma universitario vestido con uniforme azul y amarillo"></figure>
+        <div class="menu-content glass-card">
+          <div class="eyebrow"><span></span> EL MATCH-3 DE LA UNAH <span></span></div>
+          <h1 id="menu-title">PUMA <b>RUSH</b></h1>
+          <p class="menu-copy">¡Combina, aprende y conquista<br>Ciudad Universitaria!</p>
+          <div class="menu-buttons">
+            <button class="button button-primary button-play" id="play-button"><i data-lucide="play"></i> JUGAR</button>
+            <button class="button" data-nav="levels"><i data-lucide="trophy"></i> NIVELES</button>
+            <button class="button" data-nav="settings"><i data-lucide="sliders-horizontal"></i> CONFIGURACIÓN</button>
+            <button class="button button-quiet" data-nav="credits"><i data-lucide="info"></i> CRÉDITOS</button>
+            <button class="button button-quiet desktop-exit" id="exit-button"><i data-lucide="log-out"></i> SALIR</button>
+          </div>
+          <div class="menu-foot"><span>7 × 7</span><span>·</span><span>10 fichas únicas</span><span>·</span><span>Hecho en Honduras</span></div>
+        </div>
+        <div class="campus-caption"><i data-lucide="map-pin"></i> UNIVERSIDAD NACIONAL AUTÓNOMA DE HONDURAS</div>
+      </div>
+    </section>
+
+    <section class="screen levels-screen" id="screen-levels" aria-labelledby="levels-title" hidden>
+      <div class="page-heading"><button class="back-button" data-nav="menu"><i data-lucide="arrow-left"></i> Inicio</button><div><p class="eyebrow">TU CAMINO UNIVERSITARIO</p><h2 id="levels-title">Elige tu nivel</h2></div></div>
+      <div class="level-grid" id="level-grid"></div>
+    </section>
+
+    <section class="screen settings-screen" id="screen-settings" aria-labelledby="settings-title" hidden>
+      <div class="page-heading"><button class="back-button" data-nav="menu"><i data-lucide="arrow-left"></i> Inicio</button><div><p class="eyebrow">PERSONALIZA TU PARTIDA</p><h2 id="settings-title">Configuración</h2></div></div>
+      <div class="settings-card glass-card">
+        <label class="setting-row" for="music-volume"><span class="setting-icon"><i data-lucide="music-2"></i></span><span class="setting-copy"><strong>Música</strong><small>ES_Oedo Koh - Sulu</small></span><input id="music-toggle" type="checkbox" checked aria-label="Activar música"><input id="music-volume" type="range" min="0" max="100" value="35" aria-label="Volumen de música"></label>
+        <label class="setting-row" for="effects-volume"><span class="setting-icon"><i data-lucide="volume-2"></i></span><span class="setting-copy"><strong>Efectos de sonido</strong><small>Fichas, combinaciones y partida</small></span><input id="effects-toggle" type="checkbox" checked aria-label="Activar efectos"><input id="effects-volume" type="range" min="0" max="100" value="75" aria-label="Volumen de efectos"></label>
+        <div class="setting-note"><i data-lucide="monitor-smartphone"></i><span>Los efectos y la voz de combos se reproducen en este navegador. La música se gestiona con Python.</span></div>
+      </div>
+    </section>
+
+    <section class="screen credits-screen" id="screen-credits" aria-labelledby="credits-title" hidden>
+      <div class="page-heading"><button class="back-button" data-nav="menu"><i data-lucide="arrow-left"></i> Inicio</button><div><p class="eyebrow">IDENTIDAD UNIVERSITARIA</p><h2 id="credits-title">Créditos</h2></div></div>
+      <div class="credits-card glass-card"><img src="/assets/images/mascot/puma_idle.png" alt="Puma de PumaRush UNAH"><div><h3>PumaRush UNAH</h3><p>Un juego Match-3 inspirado en el campus y la vida universitaria de Honduras.</p><p class="credits-small">Desarrollado con Python, HTML, CSS y JavaScript.<br>Recursos gráficos y audio incluidos en este proyecto.</p></div></div>
+    </section>
+
+    <section class="screen gameplay-screen" id="screen-game" aria-labelledby="game-title" hidden>
+      <div class="game-topline"><button class="back-button" id="game-back"><i data-lucide="arrow-left"></i> Menú</button><div class="game-title-lockup"><span class="mini-crest">U</span><h2 id="game-title">PUMA <b>RUSH</b></h2></div><div class="game-actions"><button class="icon-button" id="music-button" aria-label="Activar o silenciar música"><i data-lucide="music-2"></i></button><button class="icon-button" id="pause-button" aria-label="Pausar juego"><i data-lucide="pause"></i></button></div></div>
+      <div class="game-layout">
+        <aside class="game-side mascot-side"><div class="mascot-card"><img src="/assets/images/mascot/puma_idle.png" alt="Puma de PumaRush UNAH"><div class="mascot-speech" id="mascot-message" aria-live="polite" aria-hidden="true"></div></div></aside>
+        <div class="board-column"><div class="board-head"><div><span class="board-label">TABLERO</span><strong id="level-label">NIVEL 01</strong></div><div class="board-status" id="board-status" aria-live="polite">Combina 3 o más fichas iguales</div></div><div class="board-frame"><div class="game-board" id="game-board" role="grid" aria-label="Tablero de juego Match-3"></div></div><div class="board-actions"><button class="booster-button" data-booster="hint"><i data-lucide="wand-sparkles"></i><span>Pista</span></button><button class="booster-button" data-booster="shuffle"><i data-lucide="shuffle"></i><span>Mezclar</span></button><button class="booster-button" data-booster="restart"><i data-lucide="rotate-ccw"></i><span>Reiniciar</span></button></div></div>
+        <aside class="game-side stats-side"><div class="stat-card moves-stat"><span class="stat-label"><i data-lucide="move"></i> MOVIMIENTOS</span><strong id="moves-value">25</strong><small>para alcanzar tu meta</small></div><div class="stat-card score-stat"><span class="stat-label"><i data-lucide="star"></i> PUNTUACIÓN</span><strong id="score-value">0</strong><div class="target-row"><span>Meta <b id="target-value">600</b></span><span id="progress-value">0%</span></div><div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div><div class="stars-row" id="stars-row" aria-label="Progreso de estrellas"><span>★</span><span>★</span><span>★</span></div></div><button class="settings-inline" data-nav="settings"><i data-lucide="settings"></i> Audio y ajustes</button></aside>
+      </div>
+      <div class="game-overlay" id="game-overlay" hidden><div class="overlay-card glass-card"><img class="result-mascot" id="overlay-mascot" src="/assets/images/mascot/puma_victory.png" alt="Puma celebrando la victoria"><div class="overlay-icon" id="overlay-icon"><i data-lucide="trophy"></i></div><p class="eyebrow" id="overlay-eyebrow">NIVEL COMPLETADO</p><h2 id="overlay-title">¡Lo lograste!</h2><p id="overlay-copy">Buen trabajo.</p><div class="overlay-actions"><button class="button button-primary" id="overlay-primary">Siguiente nivel</button><button class="button" id="overlay-menu">Volver al menú</button></div></div></div>
+      <div class="pause-overlay" id="pause-overlay" hidden><div class="overlay-card glass-card"><div class="overlay-icon"><i data-lucide="pause"></i></div><p class="eyebrow">DESCANSO ENTRE CLASES</p><h2>Partida en pausa</h2><div class="overlay-actions"><button class="button button-primary" id="resume-button"><i data-lucide="play"></i> Reanudar</button><button class="button" id="pause-menu">Volver al menú</button></div></div></div>
+    </section>
+  </main>
+  <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/service-worker.js').catch(console.warn);</script>
+</body>
+</html>

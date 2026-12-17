@@ -1,0 +1,24 @@
+"""Configuración visual y de juego de PumaRush UNAH."""
+WIDTH, HEIGHT = 1280, 720
+FPS = 60
+TITLE = "PUMARUSH UNAH"
+ROWS = COLS = 7
+TILE = 68
+BOARD_X, BOARD_Y = 555, 116
+BOARD_PAD = 14
+BOARD_W = COLS * TILE + BOARD_PAD * 2
+BOARD_H = ROWS * TILE + BOARD_PAD * 2
+NAVY = (0, 32, 65)
+BLUE = (0, 59, 112)
+BLUE_BRIGHT = (0, 86, 166)
+GOLD = (255, 199, 44)
+WHITE = (255, 255, 255)
+PALE = (231, 242, 250)
+INK = (17, 41, 63)
+CANDY_COLORS = [
+    (0, 86, 166), (225, 135, 35), (156, 94, 39), (255, 199, 44),
+    (0, 59, 112), (181, 128, 73), (218, 159, 78), (19, 40, 87),
+    (36, 111, 224), (255, 188, 43),
+]
+LEVEL_TARGETS = [600, 1000, 1500, 2100, 2800]
+LEVEL_MOVES = [25, 24, 23, 22, 21]
