@@ -6,7 +6,7 @@
 .map-landscape {
   position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1210/681;
   border:3px solid #ffc72c; border-radius:24px; box-shadow:0 10px 0 #073863,0 18px 32px #06234152;
-  background:url('/assets/images/levels/campus_map.webp') center/100% 100% no-repeat;
+  background:url('/assets/images/levels/campus_map.webp?v=17') center/100% 100% no-repeat;
 }
 .map-path,.map-nodes { position:absolute; inset:0; width:100%; height:100%; }
 .map-path { overflow:visible; }
@@ -50,7 +50,7 @@
 .tile.block-hit .block-art { animation:block-shatter .48s ease both; }
 .tile.ice-fractured::after {
   content:""; position:absolute; inset:7%; z-index:3; pointer-events:none;
-  background:url('/assets/images/levels/ice_cracks.svg') center/contain no-repeat;
+  background:url('/assets/images/levels/ice_cracks.svg?v=17') center/contain no-repeat;
 }
 .release-fly { position:fixed; z-index:90; pointer-events:none; object-fit:contain; filter:drop-shadow(0 5px 8px #06244370); }
 .tile.released .block-art { visibility:hidden; }

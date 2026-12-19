@@ -84,3 +84,13 @@
   .voice-setting select { grid-column: 2; grid-row: 2; }
   .voice-setting button { grid-column: 3; grid-row: 2; }
 }
+
+.art-fallback {
+  display: grid;
+  place-items: center;
+  width: 75%;
+  height: 75%;
+  color: #f4b400;
+  font-size: clamp(18px, 3vw, 36px);
+  line-height: 1;
+}

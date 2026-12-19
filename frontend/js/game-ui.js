@@ -7,15 +7,36 @@ const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,reduceMotion()?20:ms));
 const GameUI={
   state:null,selected:null,hint:null,idleTimer:null,hintTimer:null,statusTimer:null,paused:false,busy:false,boardBound:false,swipe:null,suppressClickUntil:0,
   artCache:[],
+  setImage(image,path){
+    const url=window.pumaAsset(path);
+    delete image.dataset.retried;image.hidden=false;
+    image.parentElement?.querySelector('.art-fallback')?.remove();
+    image.onerror=()=>{
+      if(!image.dataset.retried){image.dataset.retried='1';image.src=url+'&retry=1';return}
+      image.onerror=null;image.hidden=true;
+      if(image.parentElement&&!image.parentElement.querySelector('.art-fallback')){
+        const fallback=document.createElement('span');fallback.className='art-fallback';
+        fallback.textContent='✦';image.parentElement.append(fallback);
+      }
+    };
+    image.src=url;
+  },
   preloadArt(){
-    if(this.artCache.length)return;
+    if(this.artCache.length||navigator.connection?.saveData)return;
     const urls=[
       ...CANDY_FILES.map(name=>`/assets/images/candies/${name}.png`),
       ...BOOK_VARIANTS.filter(Boolean).map(name=>`/assets/images/candies/books_${name}.webp`),
       '/assets/images/levels/certificate.webp','/assets/images/levels/exam.webp',
       ...['ice_2','ice_3','ice_free','pumita','food_0','food_1','food_2','food_3','dog_sleep','dog_awake','dog_run'].map(name=>`/assets/images/levels/${name}.webp`)
     ];
-    this.artCache=urls.map(url=>{const image=new Image();image.src=url;image.decode?.().catch(()=>{});return image});
+    let next=0;
+    const load=()=>{
+      if(next>=urls.length)return;
+      const image=new Image();this.artCache.push(image);
+      image.onload=image.onerror=()=>load();
+      image.src=window.pumaAsset(urls[next++]);
+    };
+    for(let i=0;i<3;i++)load();
   },
   showConnection(ok,message){
     const el=document.querySelector('#connection-status');
@@ -89,7 +110,7 @@ const GameUI={
       if(kind===null){button.classList.add('empty');button.setAttribute('aria-label',`Casilla bloqueada, fila ${r+1}, columna ${c+1}`)}
       else if(kind===50){
         button.classList.add('diploma-tile');button.setAttribute('aria-label','Título de graduación');
-        const img=document.createElement('img');img.src='/assets/images/levels/certificate.webp';img.alt='';button.append(img);
+        const img=document.createElement('img');img.alt='';this.setImage(img,'/assets/images/levels/certificate.webp');button.append(img);
       }
       else{
         const special=Math.floor(kind/CANDY_FILES.length),color=kind%CANDY_FILES.length;
@@ -98,7 +119,7 @@ const GameUI={
         if(type)button.classList.add('special-tile',`special-${type}`);
         const img=document.createElement('img');
         const book=color===4&&type!=='color';
-        img.src=book?this.bookImage():type?`/assets/images/specials/${type==='color'?'color':type+'_'+CANDY_FILES[color]}.png`:`/assets/images/candies/${CANDY_FILES[color]}.png`;
+        this.setImage(img,book?this.bookImage():type?`/assets/images/specials/${type==='color'?'color':type+'_'+CANDY_FILES[color]}.png`:`/assets/images/candies/${CANDY_FILES[color]}.png`);
         img.alt='';img.draggable=false;button.append(img);
         if(book&&type){
           const badge=document.createElement('span');badge.className='book-special-badge';
@@ -111,7 +132,7 @@ const GameUI={
         const image=document.createElement('img');image.className='block-art';image.alt='';
         const art=block.kind==='ice'?(block.hp===3?'ice_3':'ice_2'):block.kind==='food'?'food_'+block.hp:block.kind==='dog'?'dog_sleep':'exam';
         if(block.kind==='ice'&&block.hp===1)button.classList.add('ice-fractured');
-        image.src='/assets/images/levels/'+art+'.webp';button.append(image);
+        this.setImage(image,'/assets/images/levels/'+art+'.webp');button.append(image);
         if(block.kind==='exam'){const grade=document.createElement('span');grade.className='grade-mark';grade.textContent=`${(block.max-block.hp)*33}%`;button.append(grade)}
         button.setAttribute('aria-label',`${block.kind}, ${block.hp} golpes restantes, fila ${r+1}, columna ${c+1}`);
       }
@@ -213,12 +234,12 @@ const GameUI={
       const img=tile.querySelector('.block-art');
       if(img){
         if(block.kind==='ice'){
-          img.src='/assets/images/levels/'+(block.hp===0?'ice_free':'ice_2')+'.webp';
+          this.setImage(img,'/assets/images/levels/'+(block.hp===0?'ice_free':'ice_2')+'.webp');
           if(block.hp===1)tile.classList.add('ice-fractured');
-        }else if(block.kind==='food')img.src='/assets/images/levels/food_'+block.hp+'.webp';
+        }else if(block.kind==='food')this.setImage(img,'/assets/images/levels/food_'+block.hp+'.webp');
         else if(block.kind==='dog'){
-          img.src='/assets/images/levels/dog_awake.webp';
-          setTimeout(()=>{if(img.isConnected)img.src='/assets/images/levels/dog_run.webp'},250);
+          this.setImage(img,'/assets/images/levels/dog_awake.webp');
+          setTimeout(()=>{if(img.isConnected)this.setImage(img,'/assets/images/levels/dog_run.webp')},250);
           tile.classList.add('dog-wake');
         }
       }
@@ -241,7 +262,7 @@ const GameUI={
     const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
     const tx=target.left+target.width/2,ty=target.top+target.height/2;
     const art=document.createElement('img');art.className='release-fly';
-    art.src='/assets/images/levels/'+(kind==='ice'?'pumita':'food_0')+'.webp';art.alt='';
+    this.setImage(art,'/assets/images/levels/'+(kind==='ice'?'pumita':'food_0')+'.webp');art.alt='';
     const size=Math.min(150,Math.max(65,rect.width*2.1));
     Object.assign(art.style,{left:x+'px',top:y+'px',width:size+'px',height:size+'px'});
     document.body.append(art);tile.classList.add('released');
@@ -374,7 +395,7 @@ const GameUI={
   handleResult(result){
     if(result!=='won'&&result!=='lost')return;clearTimeout(this.idleTimer);
     this.resetResult();GameAudio.stopMusic();GameAudio.stopNarration();
-    const won=result==='won';const mascot=document.querySelector('#overlay-mascot');mascot.src=won?'/assets/images/mascot/puma_victory.webp':'/assets/images/mascot/puma_defeat.webp';mascot.alt=won?'Puma celebrando la victoria':'Puma triste por perder la partida';document.querySelector('#overlay-icon').innerHTML=window.icon(won?'trophy':'info');
+    const won=result==='won';const mascot=document.querySelector('#overlay-mascot');this.setImage(mascot,won?'/assets/images/mascot/puma_victory.webp':'/assets/images/mascot/puma_defeat.webp');mascot.alt=won?'Puma celebrando la victoria':'Puma triste por perder la partida';document.querySelector('#overlay-icon').innerHTML=window.icon(won?'trophy':'info');
     document.querySelector('#overlay-eyebrow').textContent=won?'NIVEL COMPLETADO':'FIN DE PARTIDA';
     document.querySelector('#overlay-title').textContent=won?'¡Lo lograste!':'¡Sigue intentando!';
     document.querySelector('#overlay-copy').textContent=won?'Completaste el reto del campus. ¿Listo para continuar?':'Se acabaron los movimientos. Intenta completar el reto otra vez.';
@@ -398,12 +419,8 @@ const GameUI={
     this.resetResult();GameAudio.stopNarration();
     this.selected=null;this.hint=null;this.busy=false;clearTimeout(this.statusTimer);this.dismissSpeech();
     GameAudio.startMusic();
-    try{this.state=await GameAPI.newGame(level);this.showConnection(true);this.updateHud();this.renderBoard();this.status('¡Encuentra tu primera combinación!',2200);document.querySelector('#game-overlay').hidden=true;this.paused=false;document.querySelector('#pause-overlay').hidden=true;this.startHintTimer();return true}
+    try{this.state=await GameAPI.newGame(level);this.showConnection(true);this.updateHud();this.renderBoard();if('requestIdleCallback'in window)window.requestIdleCallback(()=>this.preloadArt(),{timeout:2500});else setTimeout(()=>this.preloadArt(),500);this.status('¡Encuentra tu primera combinación!',2200);document.querySelector('#game-overlay').hidden=true;this.paused=false;document.querySelector('#pause-overlay').hidden=true;this.startHintTimer();return true}
     catch{GameAudio.stopMusic();this.state=null;this.showConnection(false,'backend requerido');window.app.toast('Inicia el servidor Python con: python web_app.py');return false}
   },
   async chooseLevel(level){if(await this.start(level))window.app.navigate('game')}
 };window.GameUI=GameUI;
-document.addEventListener('DOMContentLoaded',()=>{
-  if('requestIdleCallback'in window)window.requestIdleCallback(()=>GameUI.preloadArt(),{timeout:1500});
-  else setTimeout(()=>GameUI.preloadArt(),250);
-});

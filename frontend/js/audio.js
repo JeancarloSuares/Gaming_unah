@@ -1,16 +1,36 @@
 const GameAudio={
   context:null,noiseBuffer:null,music:null,musicWanted:false,lastTrack:null,recentLines:[],
+  musicPending:false,musicNotice:false,musicFailures:0,
   volume:Number(localStorage.getItem('unah-crush-effects-volume')??.9),enabled:localStorage.getItem('unah-crush-effects-enabled')!=='false',
   musicVolume:Number(localStorage.getItem('unah-crush-music-volume')??.35),musicEnabled:localStorage.getItem('unah-crush-music-enabled')!=='false',
   unlock(){this.ensure();if(this.musicWanted&&this.music?.paused)this.playMusic()},
-  playMusic(){if(this.musicWanted&&this.musicEnabled&&this.musicVolume>0&&this.music){this.music.volume=this.musicVolume;this.music.play().catch(()=>{})}},
-  startMusic(){
+  playMusic(){
+    if(!this.musicWanted||!this.musicEnabled||!this.musicVolume||!this.music||this.musicPending)return;
+    this.music.volume=this.musicVolume;this.musicPending=true;
+    Promise.resolve(this.music.play()).then(()=>{this.musicNotice=false;this.musicFailures=0})
+      .catch(error=>{
+        if(error.name==='NotAllowedError'&&!this.musicNotice){
+          this.musicNotice=true;window.app?.toast?.('Toca la pantalla para activar la música.');
+        }
+      }).finally(()=>{this.musicPending=false});
+  },
+  selectMusic(){
     const tracks=window.GAME_TRACKS||[];if(!tracks.length)return;
     const choices=tracks.filter(track=>track!==this.lastTrack);const pool=choices.length?choices:tracks;
     const track=pool[Math.floor(Math.random()*pool.length)];this.lastTrack=track;
-    if(!this.music){this.music=new Audio();this.music.preload='none';this.music.loop=true}
-    this.music.pause();this.music.src='/assets/sounds/music/'+encodeURIComponent(track);
-    this.musicWanted=true;this.playMusic();
+    this.music.pause();this.music.src=window.pumaAsset('/assets/sounds/music/'+encodeURIComponent(track));
+    this.playMusic();
+  },
+  startMusic(){
+    if(!this.music){
+      this.music=new Audio();this.music.preload='none';this.music.loop=true;
+      this.music.addEventListener('error',()=>{
+        if(this.musicWanted&&++this.musicFailures<3){
+          setTimeout(()=>{if(this.musicWanted)this.selectMusic()},250);
+        }
+      });
+    }
+    this.musicWanted=true;this.musicFailures=0;this.selectMusic();
   },
   pauseMusic(){this.musicWanted=false;this.music?.pause()},
   resumeMusic(){this.musicWanted=true;this.playMusic()},
@@ -88,10 +108,16 @@ const GameAudio={
   async loadClip(url){
     const context=this.ensure();if(!context)return null;
     if(!this.voiceBuffers.has(url)){
-      const pending=fetch(url).then(response=>{
-        if(!response.ok)throw new Error('Audio unavailable');
-        return response.arrayBuffer();
-      }).then(data=>context.decodeAudioData(data)).catch(()=>{this.voiceBuffers.delete(url);return null});
+      const pending=(async()=>{
+        for(let attempt=0;attempt<2;attempt++){
+          try{
+            const response=await fetch(window.pumaAsset(url));
+            if(!response.ok)throw new Error('Audio unavailable');
+            return await context.decodeAudioData(await response.arrayBuffer());
+          }catch{}
+        }
+        this.voiceBuffers.delete(url);return null;
+      })();
       this.voiceBuffers.set(url,pending);
     }
     return this.voiceBuffers.get(url);

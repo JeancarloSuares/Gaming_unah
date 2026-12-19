@@ -11,7 +11,7 @@ import threading
 from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from src.board import Board
 import config
@@ -203,7 +203,10 @@ class Handler(BaseHTTPRequestHandler):
         if target.suffix.lower() == ".mp3":
             return self.serve_audio(target)
         content = target.read_bytes()
-        mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        mime = {".js": "text/javascript", ".css": "text/css",
+                ".webp": "image/webp", ".svg": "image/svg+xml",
+                ".wav": "audio/wav"}.get(target.suffix.lower())
+        mime = mime or mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if target.suffix == ".webmanifest":
             mime = "application/manifest+json"
         self.send_response(200)
@@ -212,6 +215,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         if target.name == "service-worker.js":
             self.send_header("Service-Worker-Allowed", "/")
+            self.send_header("Cache-Control", "no-cache")
+        elif parse_qs(urlparse(self.path).query).get("v"):
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        elif target.suffix.lower() in (".html", ".js", ".css", ".webmanifest"):
             self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(content)
