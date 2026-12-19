@@ -1,4 +1,4 @@
-"""Partida, animaciones por tiempo y presentación arcade de PumaRush UNAH."""
+"""Partida, animaciones por tiempo y presentación arcade de Puma Blast UNAH."""
 import math
 import random
 from pathlib import Path
@@ -20,13 +20,16 @@ class Game:
         self.tiny = pygame.font.SysFont("consolas", 11, bold=True)
         self.big = pygame.font.SysFont("consolas", 36, bold=True)
         self.sprites = build_game_sprites(self.tiny)
+        self.scaled_sprites = {}
+        self.flash_layer = None
         self.audio = AudioManager()
         self.level = 1
         self.score = 0
         self.moves = 25
-        self.board = Board(colors=len(self.sprites))
+        self.board = Board(colors=10)
         self.selected = None
         self.particles = []
+        self.effect_flashes = []
         self.animation = None
         self.cascade_index = 0
         self.celebration = 0.0
@@ -82,6 +85,9 @@ class Game:
         for particle in self.particles:
             particle.update(dt)
         self.particles = [p for p in self.particles if p.life > 0]
+        for flash in self.effect_flashes:
+            flash[3] -= dt
+        self.effect_flashes = [flash for flash in self.effect_flashes if flash[3] > 0]
         if not self.paused and not self.finished and not self.animation:
             if self.hint_move:
                 self.hint_visible -= dt
@@ -126,7 +132,8 @@ class Game:
     def new_game(self):
         self.score = 0
         self.moves = max(15, 26 - self.level)
-        self.board = Board(colors=len(self.sprites))
+        self.board = Board(colors=10)
+        self.effect_flashes = []
         self.finished = ""
         self.selected = None
         self.animation = None
@@ -196,12 +203,14 @@ class Game:
         first, second = self.selected, cell
         before = [row[:] for row in self.board.grid]
         self.selected = None
+        self.audio.play_effect("swap")
         if self.board.swap(first, second):
             self.moves -= 1
             self.cascade_index = 0
             self.animation = {"phase": "swap", "elapsed": 0, "duration": .15,
                               "before": before, "cells": (first, second)}
         else:
+            self.audio.play_effect("invalid")
             self.animation = {"phase": "reject", "elapsed": 0, "duration": .22,
                               "before": before, "cells": (first, second)}
             self.notice = "ESE CAMBIO NO FORMA UNA COMBINACIÓN"
@@ -209,7 +218,7 @@ class Game:
 
     def begin_clear(self):
         before = [row[:] for row in self.board.grid]
-        hit, groups = self.board.clear_matches()
+        hit, groups, created, effects = self.board.resolve_wave()
         if not hit:
             self.settle_board()
             return
@@ -223,6 +232,19 @@ class Game:
         self.notice = f"¡COMBO X{combo}!  +{points:,} PUNTOS" if combo > 1 else f"¡BUENA COMBINACIÓN!  +{points:,} PUNTOS"
         self.notice_time = 2.0
         self.spawn_particles(hit)
+        if not effects:
+            self.audio.play_effect("clear")
+        for index, (row, col, effect) in enumerate(effects):
+            if index < 4:
+                self.audio.play_effect(effect)
+            self.effect_flashes.append([row, col, effect, .45])
+            affected = ([(r, c) for r in range(config.ROWS) for c in range(config.COLS)
+                         if abs(r-row) <= 1 or abs(c-col) <= 1] if effect == "cross"
+                        else [(row, c) for c in range(config.COLS)] if effect == "horizontal"
+                        else [(r, col) for r in range(config.ROWS)] if effect == "vertical"
+                        else [(r, c) for r in range(config.ROWS) for c in range(config.COLS)
+                              if effect == "color" or (abs(r-row) <= 1 and abs(c-col) <= 1)])
+            self.spawn_particles(affected)
         self.animation = {"phase": "clear", "elapsed": 0, "duration": .23,
                           "snapshot": before, "hit": hit}
 
@@ -313,6 +335,7 @@ class Game:
         for particle in self.particles:
             pygame.draw.rect(self.screen, particle.color,
                              (int(particle.x), int(particle.y), 5, 5))
+        self.draw_effect_flashes()
         if self.notice_time > 0 and not self.finished and not self.paused:
             self.text(self.notice, 557, 99, 12, config.WHITE)
         if self.paused:
@@ -330,8 +353,8 @@ class Game:
         panel.fill((4, 30, 66, 224))
         self.screen.blit(panel, (635, 143))
         pygame.draw.rect(self.screen, config.GOLD, (635,143,570,500), 3, border_radius=18)
-        title_shadow = self.big.render("PUMARUSH UNAH", True, (9,25,49))
-        title = pygame.font.SysFont("consolas", 48, bold=True).render("PUMARUSH UNAH", True, config.GOLD)
+        title_shadow = self.big.render("PUMA BLAST UNAH", True, (9,25,49))
+        title = pygame.font.SysFont("consolas", 48, bold=True).render("PUMA BLAST UNAH", True, config.GOLD)
         self.screen.blit(title_shadow, title_shadow.get_rect(center=(920,225+3)))
         self.screen.blit(title, title.get_rect(center=(920,225)))
         self.text("MATCH-3 UNIVERSITARIO", 0, 268, 16, (221,239,255), center=True)
@@ -608,6 +631,48 @@ class Game:
             pygame.draw.circle(self.screen,config.GOLD,(rect.right-5,rect.bottom-6),11,2)
             self.text("+",rect.right-9,rect.bottom-15,13,config.WHITE)
 
+    def draw_effect_flashes(self):
+        if not self.effect_flashes:
+            return
+        if self.flash_layer is None:
+            self.flash_layer = pygame.Surface((config.WIDTH, config.HEIGHT), pygame.SRCALPHA)
+        layer = self.flash_layer
+        layer.fill((0, 0, 0, 0))
+        left = config.BOARD_X + config.BOARD_PAD
+        top = config.BOARD_Y + config.BOARD_PAD
+        for row, col, effect, life in self.effect_flashes:
+            alpha = int(210 * min(1, life / .45))
+            x, y = left + (col + .5) * config.TILE, top + (row + .5) * config.TILE
+            color = (255, 208, 66, alpha)
+            if effect == "horizontal":
+                pygame.draw.line(layer, color, (left, y), (left + config.COLS * config.TILE, y), 12)
+            elif effect == "vertical":
+                pygame.draw.line(layer, color, (x, top), (x, top + config.ROWS * config.TILE), 12)
+            elif effect == "cross":
+                for offset in (-1, 0, 1):
+                    yy, xx = y + offset * config.TILE, x + offset * config.TILE
+                    pygame.draw.line(layer, color, (left, yy), (left + config.COLS * config.TILE, yy), 12)
+                    pygame.draw.line(layer, color, (xx, top), (xx, top + config.ROWS * config.TILE), 12)
+            elif effect == "area":
+                pygame.draw.circle(layer, color, (int(x), int(y)), int(config.TILE * (1.6 - life)), 7)
+            else:
+                pygame.draw.circle(layer, color, (int(x), int(y)), int(config.TILE * (2.5 - life)), 6)
+                rng = random.Random(row * 31 + col)
+                destinations = rng.sample([(r, c) for r in range(config.ROWS)
+                                           for c in range(config.COLS) if (r, c) != (row, col)], 16)
+                for target_row, target_col in destinations:
+                    end_x = left + (target_col + .5) * config.TILE
+                    end_y = top + (target_row + .5) * config.TILE
+                    points = [(x, y)]
+                    for step in range(1, 5):
+                        progress = step / 5
+                        points.append((x + (end_x-x)*progress + rng.uniform(-10, 10),
+                                       y + (end_y-y)*progress + rng.uniform(-10, 10)))
+                    points.append((end_x, end_y))
+                    pygame.draw.lines(layer, (55, 170, 255, alpha), False, points, 5)
+                    pygame.draw.lines(layer, (235, 255, 255, alpha), False, points, 2)
+        self.screen.blit(layer, (0, 0))
+
     def _cell_pos(self, row, col):
         return config.BOARD_X+config.BOARD_PAD+col*config.TILE, config.BOARD_Y+config.BOARD_PAD+row*config.TILE
 
@@ -619,8 +684,14 @@ class Game:
         if position is not None:
             cx,cy=position
         size=max(1,int((config.TILE-10)*scale))
-        sprite=pygame.transform.scale(self.sprites[kind],(size,size))
+        if size == config.TILE - 10:
+            if kind not in self.scaled_sprites:
+                self.scaled_sprites[kind] = pygame.transform.scale(self.sprites[kind], (size, size))
+            sprite = self.scaled_sprites[kind]
+        else:
+            sprite = pygame.transform.scale(self.sprites[kind], (size, size))
         if alpha < 255:
+            sprite = sprite.copy()
             sprite.set_alpha(max(0,min(255,int(alpha))))
         self.screen.blit(sprite,(int(cx-size/2),int(cy-size/2)))
 

@@ -1,5 +1,21 @@
 const Settings={
-  musicEnabled:true,effectsEnabled:true,initialized:false,
-  async init(){const values=await GameAPI.state().catch(()=>null);if(values?.audio){document.querySelector('#music-volume').value=Math.round(values.audio.music_volume*100);this.musicEnabled=values.audio.music_volume>0;const storedVolume=localStorage.getItem('unah-crush-effects-volume');document.querySelector('#effects-volume').value=Math.round((storedVolume===null?values.audio.effects_volume:Number(storedVolume))*100);this.effectsEnabled=localStorage.getItem('unah-crush-effects-enabled')!=='false';document.querySelector('#music-toggle').checked=this.musicEnabled;document.querySelector('#effects-toggle').checked=this.effectsEnabled}GameAudio.configure(Number(document.querySelector('#effects-volume').value)/100,this.effectsEnabled);if(this.initialized)return;this.initialized=true;document.querySelector('#music-volume').addEventListener('input',()=>this.send());document.querySelector('#effects-volume').addEventListener('input',()=>this.send());document.querySelector('#music-toggle').addEventListener('change',event=>{this.musicEnabled=event.target.checked;this.send()});document.querySelector('#effects-toggle').addEventListener('change',event=>{this.effectsEnabled=event.target.checked;this.send()});document.querySelector('#music-button').addEventListener('click',()=>{this.musicEnabled=!this.musicEnabled;document.querySelector('#music-toggle').checked=this.musicEnabled;this.send()})},
-  async send(){const effectVolume=Number(document.querySelector('#effects-volume').value)/100;const music=Number(document.querySelector('#music-volume').value)/100*(this.musicEnabled?1:0);const effects=effectVolume*(this.effectsEnabled?1:0);GameAudio.configure(effectVolume,this.effectsEnabled);try{await GameAPI.settings({music_volume:music,effects_volume:effects})}catch{}}
+  initialized:false,
+  async init(){
+    const music=document.querySelector('#music-volume'),effects=document.querySelector('#effects-volume');
+    const musicToggle=document.querySelector('#music-toggle'),effectsToggle=document.querySelector('#effects-toggle');
+    music.value=Math.round(GameAudio.musicVolume*100);effects.value=Math.round(GameAudio.volume*100);
+    musicToggle.checked=GameAudio.musicEnabled;effectsToggle.checked=GameAudio.enabled;
+    if(this.initialized)return;
+    this.initialized=true;
+    for(const el of [music,effects])el.addEventListener('input',()=>this.send());
+    for(const el of [musicToggle,effectsToggle])el.addEventListener('change',()=>this.send());
+    document.querySelector('#music-button').addEventListener('click',()=>{
+      musicToggle.checked=!GameAudio.musicEnabled;this.send();
+    });
+    document.querySelector('#voice-preview').addEventListener('click',()=>GameAudio.narrate('combo',true));
+  },
+  send(){
+    GameAudio.configureMusic(Number(document.querySelector('#music-volume').value)/100,document.querySelector('#music-toggle').checked);
+    GameAudio.configure(Number(document.querySelector('#effects-volume').value)/100,document.querySelector('#effects-toggle').checked);
+  }
 };window.GameSettings=Settings;

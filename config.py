@@ -1,7 +1,7 @@
-"""Configuración visual y de juego de PumaRush UNAH."""
+"""Configuración visual y de juego de Puma Blast UNAH."""
 WIDTH, HEIGHT = 1280, 720
 FPS = 60
-TITLE = "PUMARUSH UNAH"
+TITLE = "PUMA BLAST UNAH"
 ROWS = COLS = 7
 TILE = 68
 BOARD_X, BOARD_Y = 555, 116

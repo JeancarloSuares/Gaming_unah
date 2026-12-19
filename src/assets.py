@@ -19,6 +19,17 @@ def build_game_sprites(font):
             sprite = pygame.Surface((SIZE, SIZE), pygame.SRCALPHA)
             _draw_sprite(sprite, kind, font)
         sprites.append(sprite)
+    special_dir = asset_dir.parent / "specials"
+    for direction in ("horizontal", "vertical", "area", "color"):
+        for name in names:
+            filename = "color" if direction == "color" else f"{direction}_{name}"
+            path = special_dir / f"{filename}.png"
+            if path.is_file():
+                sprite = pygame.transform.smoothscale(
+                    pygame.image.load(str(path)).convert_alpha(), (SIZE, SIZE))
+            else:
+                sprite = sprites[len(sprites) % 10].copy()
+            sprites.append(sprite)
     return sprites
 
 def _draw_sprite(s, kind, font):

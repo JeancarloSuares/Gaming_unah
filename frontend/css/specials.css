@@ -1,0 +1,86 @@
+.tile.special-tile {
+  background: radial-gradient(ellipse at center, #fff8c9 0%, #d8edff 65%, #bad7f0 100%);
+  border-color: #e5a900;
+  box-shadow: inset 0 0 9px #ffc72c90, 0 2px 4px #173d5b30;
+}
+.tile.special-tile img { filter: drop-shadow(0 0 3px #ffc72c99); }
+.tile.forging { animation: special-forge .31s ease-in-out forwards; z-index: 5; }
+@keyframes special-forge {
+  45% { transform: scale(1.2); filter: brightness(1.8); }
+  100% { transform: scale(.8); filter: brightness(1.25); }
+}
+.special-flash {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+  animation-duration: .46s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+.flash-horizontal {
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 100%;
+  background: linear-gradient(#fff0, #fff6 20%, #fff 45%, #ffce35 65%, #fff0);
+  box-shadow: 0 0 20px 5px #ffc72c;
+  animation-name: flash-horizontal;
+}
+.flash-vertical {
+  width: 16px;
+  margin-left: -8px;
+  border-radius: 100%;
+  background: linear-gradient(90deg, #fff0, #fff6 20%, #fff 45%, #ffce35 65%, #fff0);
+  box-shadow: 0 0 20px 5px #ffc72c;
+  animation-name: flash-vertical;
+}
+.flash-area, .flash-color {
+  width: var(--blast-size);
+  height: var(--blast-size);
+  margin-left: calc(var(--blast-size) / -2);
+  margin-top: calc(var(--blast-size) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffe06bba 24%, #ffc72c66 47%, #fff0 72%);
+  animation-name: flash-burst;
+}
+.flash-color { background: radial-gradient(circle, #fff 0%, #ffcf4ac9 20%, #4bbdff80 42%, #d66bff66 55%, #fff0 73%); }
+.lightning-effects {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 46;
+  pointer-events: none;
+  animation: lightning-fade .46s ease-out forwards;
+}
+.lightning-effects path {
+  fill: none;
+  stroke: #eaffff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px #3acbff) drop-shadow(0 0 6px #4b8cff);
+}
+@keyframes lightning-fade { 0%, 25%, 50% { opacity: 1; } 12%, 38% { opacity: .45; } to { opacity: 0; } }
+@keyframes flash-horizontal { from { opacity: 1; transform: scaleX(.05); } 35% { opacity: 1; transform: scaleX(1); } to { opacity: 0; transform: scaleX(1.05); } }
+@keyframes flash-vertical { from { opacity: 1; transform: scaleY(.05); } 35% { opacity: 1; transform: scaleY(1); } to { opacity: 0; transform: scaleY(1.05); } }
+@keyframes flash-burst { from { opacity: 1; transform: scale(.2); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .tile.forging { animation: none; }
+  .special-flash { display: none; }
+}
+.game-board { touch-action: none; }
+.voice-setting select { min-width: 0; max-width: 100%; padding: .45rem; border: 1px solid #b7cce0; border-radius: 8px; background: white; color: #08355f; }
+@media (pointer: coarse) {
+  .glass-card, .topbar, .game-overlay, .pause-overlay { backdrop-filter: none; }
+  .campus-backdrop, .tile img, .tile.special-tile img { filter: none; }
+  .menu-mascot, .deco-star { animation: none; }
+  .tile { transition: none; }
+  .match-particle { box-shadow: none; width: 6px; height: 6px; }
+  .lightning-effects path { filter: none; stroke-width: 2; }
+  .tile.clearing, .tile.clearing:after { animation-duration: .22s; }
+  .tile.falling { animation-duration: .18s; }
+}
+@media (max-width: 767px) {
+  .voice-setting { grid-template-columns: 40px minmax(0, 1fr) auto; padding: .6rem 0; }
+  .voice-setting select { grid-column: 2; grid-row: 2; }
+  .voice-setting button { grid-column: 3; grid-row: 2; }
+}

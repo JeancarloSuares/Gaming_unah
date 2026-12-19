@@ -1,0 +1,63 @@
+.game-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #154978eb, #03172cf5 75%);
+  backdrop-filter: blur(7px);
+}
+.result-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity .65s ease, transform .65s ease;
+}
+.result-halo {
+  position: absolute;
+  width: min(75vw, 65vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 10deg, #ffd45a35 0deg 12deg, transparent 12deg 28deg);
+  mask-image: radial-gradient(black 15%, transparent 70%);
+  animation: result-rays 18s linear infinite;
+}
+.lost .result-halo { background: radial-gradient(#9cc6ee45, transparent 65%); }
+.result-intro img {
+  position: relative;
+  width: min(66vw, 350px);
+  height: min(53vh, 390px);
+  object-fit: contain;
+  filter: drop-shadow(0 18px 20px #0006);
+  animation: result-puma-in .8s cubic-bezier(.18,.75,.25,1) both;
+}
+.result-intro-label {
+  position: relative;
+  color: #ffd052;
+  font: 900 clamp(2rem, 6vw, 4rem)/1.2 var(--display);
+  text-shadow: 0 4px 0 #092c51;
+  animation: result-label-in .7s .35s both;
+}
+.lost .result-intro-label { color: #e3edfa; }
+.game-overlay .overlay-card {
+  position: relative;
+  opacity: 0;
+  transform: translateY(22px) scale(.96);
+  pointer-events: none;
+  transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1);
+}
+.game-overlay.revealed .result-intro { opacity: 0; transform: scale(1.06); }
+.game-overlay.revealed .overlay-card { opacity: 1; transform: none; pointer-events: auto; transition-delay: .22s; }
+@keyframes result-rays { to { transform: rotate(360deg); } }
+@keyframes result-puma-in {
+  from { opacity: 0; transform: translateY(30px) scale(.82); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes result-label-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .result-halo, .result-intro img, .result-intro-label { animation: none; }
+  .result-intro, .game-overlay .overlay-card { transition-duration: .15s; }
+}

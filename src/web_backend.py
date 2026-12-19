@@ -13,13 +13,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-if "PORT" in os.environ:
-    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-
-import pygame
-
-from src.audio import AudioManager
 from src.board import Board
 import config
 
@@ -33,7 +26,8 @@ class GameSession:
     def __init__(self):
         self.lock = threading.RLock()
         self.level = 1
-        self.audio = AudioManager()
+        self.music_volume = .35
+        self.effects_volume = .9
         self.new_game(start_audio=False)
 
     @property
@@ -48,9 +42,6 @@ class GameSession:
             self.moves = MOVES[min(self.level - 1, len(MOVES) - 1)]
             self.board = Board(colors=10)
             self.result = "playing"
-            self.defeat_played = False
-            if start_audio:
-                self.audio.start_music()
             return self.state()
 
     def state(self):
@@ -63,8 +54,8 @@ class GameSession:
                 "level": self.level,
                 "result": self.result,
                 "has_move": self.board.has_move(),
-                "audio": {"music_volume": self.audio.music_volume,
-                          "effects_volume": self.audio.effects_volume},
+                "audio": {"music_volume": self.music_volume,
+                          "effects_volume": self.effects_volume},
             }
 
     def hint(self):
@@ -104,7 +95,7 @@ class GameSession:
             cascades = []
             while True:
                 before = deepcopy(self.board.grid)
-                hit, groups = self.board.clear_matches()
+                hit, groups, created, effects = self.board.resolve_wave()
                 if not hit:
                     break
                 combo = len(cascades) + 1
@@ -116,6 +107,8 @@ class GameSession:
                     "groups": groups,
                     "points": points,
                     "removed": [list(cell) for cell in hit],
+                    "created": [list(item) for item in created],
+                    "effects": [list(item) for item in effects],
                     "before": before,
                     "falls": [list(item) for item in falls],
                     "after": deepcopy(self.board.grid),
@@ -126,27 +119,23 @@ class GameSession:
                 reshuffled = self.board.reshuffle()
             if self.score >= self.target:
                 self.result = "won"
-                self.audio.stop_music()
             elif self.moves <= 0:
                 self.result = "lost"
-                if not self.defeat_played:
-                    self.audio.play_defeat()
-                    self.defeat_played = True
             return {"valid": True, "swap_board": swap_board, "cascades": cascades,
                     "reshuffled": reshuffled, **self.state()}
 
     def set_audio(self, music_volume=None, effects_volume=None):
         with self.lock:
             if music_volume is not None:
-                self.audio.set_music_volume(music_volume)
+                self.music_volume = max(0, min(1, float(music_volume)))
             if effects_volume is not None:
-                self.audio.set_effects_volume(effects_volume)
+                self.effects_volume = max(0, min(1, float(effects_volume)))
             return self.state()
 
 SESSION = GameSession()
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PumaRushUNAH/1.0"
+    server_version = "PumaBlastUNAH/1.0"
 
     def log_message(self, fmt, *args):
         print(f"[Web] {self.address_string()} - {fmt % args}")
@@ -185,20 +174,10 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError):
                 return self.json(400, {"error": "invalid_volume"})
         if parsed.path == "/api/stop":
-            SESSION.audio.stop_music()
             return self.json(200, {"ok": True})
         if parsed.path == "/api/pause":
-            try:
-                pygame.mixer.music.pause()
-            except pygame.error:
-                pass
             return self.json(200, {"ok": True})
         if parsed.path == "/api/resume":
-            SESSION.audio.start_music()
-            try:
-                pygame.mixer.music.unpause()
-            except pygame.error:
-                pass
             return self.json(200, {"ok": True})
         return self.json(404, {"error": "endpoint_not_found"})
 
@@ -221,6 +200,8 @@ class Handler(BaseHTTPRequestHandler):
             allowed_root = WEB_ROOT.resolve()
         if not target.is_relative_to(allowed_root) or not target.is_file():
             return self.send_error(404)
+        if target.suffix.lower() == ".mp3":
+            return self.serve_audio(target)
         content = target.read_bytes()
         mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if target.suffix == ".webmanifest":
@@ -235,23 +216,63 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    def serve_audio(self, path):
+        """Entrega música por segmentos para reproductores móviles."""
+        size = path.stat().st_size
+        start, end = 0, size - 1
+        requested = self.headers.get("Range")
+        if requested:
+            try:
+                unit, value = requested.split("=", 1)
+                first, last = value.split("-", 1)
+                if unit != "bytes" or "," in value:
+                    raise ValueError
+                if first:
+                    start = int(first)
+                    end = min(int(last), end) if last else end
+                else:
+                    start = max(0, size - int(last))
+                if not 0 <= start <= end < size:
+                    raise ValueError
+            except ValueError:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+        self.send_response(206 if requested else 200)
+        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end-start+1))
+        if requested:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        try:
+            with path.open("rb") as stream:
+                stream.seek(start)
+                remaining = end-start+1
+                while remaining:
+                    chunk = stream.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
 
 def serve(host=None, port=None):
     """Start locally on loopback or use the hosting platform's public port."""
     hosted = "PORT" in os.environ
     host = host or ("0.0.0.0" if hosted else "127.0.0.1")
     port = int(port or os.environ.get("PORT", "8765"))
-    pygame.init()
     httpd = ThreadingHTTPServer((host, port), Handler)
-    print(f"PumaRush UNAH web en http://{host}:{port}")
+    print(f"Puma Blast UNAH web en http://{host}:{port}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nServidor detenido.")
     finally:
-        SESSION.audio.stop_music()
         httpd.server_close()
-        pygame.quit()
 
 if __name__ == "__main__":
     serve()
